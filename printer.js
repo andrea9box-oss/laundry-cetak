@@ -8,6 +8,7 @@ var Printer = (function () {
   var SALURAN = [[0xFF00, 0xFF02], [0x18F0, 0x2AF1]];
   var CARA = { cepat: { potong: 200, balas: false }, aman: { potong: 100, balas: true } };
   var PITA = 128; // tinggi satu potongan gambar, supaya nota panjang tidak dikirim sebagai satu gambar raksasa
+  var SOBEK = 120; // 15 mm, 8 titik per mm
   var alat = null, tulis = null, sibuk = false, ubah = function () {};
 
   function tersambung() { return !!(alat && alat.gatt.connected && tulis); }
@@ -45,17 +46,38 @@ var Printer = (function () {
     try { await buka(); return true; } catch (e) { return false; }
   }
 
+  /** Satu potongan gambar mulai baris y setinggi t, selebar b byte dari kiri. Sisanya di kanan memang kosong. */
+  function potongan(h, y, t, b) {
+    var asal = h.lebar / 8, isi = new Uint8Array(8 + b * t);
+    isi.set([0x1D, 0x76, 0x30, 0, b & 255, b >> 8, t & 255, t >> 8]);
+    for (var i = 0; i < t; i++) isi.set(h.data.subarray((y + i) * asal, (y + i) * asal + b), 8 + i * b);
+    return isi;
+  }
+  /** Membagi gambar menjadi potongan yang jumlah datanya paling sedikit, dengan membuang bagian kanan yang kosong. */
+  function bagi(h) {
+    var b = h.lebar / 8, isi = [], hemat = [0], dari = [0], hasil = [], y, k;
+    for (y = 0; y < h.tinggi; y++) { k = b; while (k > 1 && !h.data[y * b + k - 1]) k--; isi.push(k); }
+    for (y = 1; y <= h.tinggi; y++) {
+      var lebar = 1; hemat[y] = Infinity;
+      for (k = y - 1; k >= 0 && y - k <= PITA; k--) {
+        lebar = Math.max(lebar, isi[k]);
+        var n = hemat[k] + 8 + lebar * (y - k);
+        if (n < hemat[y]) { hemat[y] = n; dari[y] = k; }
+      }
+    }
+    for (y = h.tinggi; y > 0; y = dari[y]) hasil.unshift(potongan(h, dari[y], y - dari[y], Math.max.apply(null, isi.slice(dari[y], y))));
+    return hasil;
+  }
+  /** Kertas kosong untuk menyobek, dikirim sebagai gambar karena di MP58M perintah maju kertas tidak menghasilkan jarak. */
+  function jarak(lebar, garis) {
+    var b = lebar / 8, h = { lebar: lebar, tinggi: SOBEK, data: new Uint8Array(b * SOBEK) };
+    if (garis) for (var i = 0; i < b * 2; i++) h.data[SOBEK / 2 * b + i] = i % b % 2 ? 0 : 0xFF;
+    return bagi(h);
+  }
   /** halaman: [{ lebar, tinggi, data }], 1 bit per titik, 1 = hitam, baris demi baris. */
   function perintah(halaman) {
     var bagian = [[0x1B, 0x40]];
-    halaman.forEach(function (h) {
-      var b = h.lebar / 8;
-      for (var y = 0; y < h.tinggi; y += PITA) {
-        var t = Math.min(PITA, h.tinggi - y);
-        bagian.push([0x1D, 0x76, 0x30, 0, b & 255, b >> 8, t & 255, t >> 8], h.data.subarray(y * b, (y + t) * b));
-      }
-      bagian.push([0x1B, 0x64, 4]); // maju 4 baris supaya nota bisa disobek
-    });
+    halaman.forEach(function (h, i) { bagian = bagian.concat(bagi(h), jarak(h.lebar, i < halaman.length - 1)); });
     var n = bagian.reduce(function (j, x) { return j + x.length; }, 0), hasil = new Uint8Array(n), k = 0;
     bagian.forEach(function (x) { hasil.set(x, k); k += x.length; });
     return hasil;

@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var KUNCI = 'pembungkus_alamat', KUNCI_CARA = 'pembungkus_cara', VERSI = 'PEMBUNGKUS UJI 1';
+  var KUNCI = 'pembungkus_alamat', KUNCI_CARA = 'pembungkus_cara', VERSI = 'PEMBUNGKUS UJI 2';
   var ambil = function (id) { return document.getElementById(id); };
   var bingkai = ambil('bingkai'), pasangan = null, antre = null, terakhir = '', catatan = [];
 
