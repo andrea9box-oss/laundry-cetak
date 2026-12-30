@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var KUNCI = 'pembungkus_alamat', KUNCI_CARA = 'pembungkus_cara', VERSI = 'PEMBUNGKUS UJI 2';
+  var KUNCI = 'pembungkus_alamat', KUNCI_CARA = 'pembungkus_cara', VERSI = 'PEMBUNGKUS UJI 3';
   var ambil = function (id) { return document.getElementById(id); };
   var bingkai = ambil('bingkai'), pasangan = null, antre = null, terakhir = '', catatan = [];
 
@@ -112,6 +112,11 @@
   });
   ambil('menu').addEventListener('click', function () {
     var p = ambil('panel'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', String(!p.hidden));
+  });
+  ambil('cek').addEventListener('click', async function () {
+    var t = this; t.disabled = true;
+    try { if (Printer.tersambung() || await sambungkan()) await Printer.cek(catat); } catch (e) { catat('cek GAGAL: ' + e.message); }
+    t.disabled = false;
   });
   ambil('cara').value = localStorage.getItem(KUNCI_CARA) === 'aman' ? 'aman' : 'cepat';
   ambil('cara').addEventListener('change', function () { localStorage.setItem(KUNCI_CARA, this.value); });
