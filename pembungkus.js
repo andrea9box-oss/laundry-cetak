@@ -4,7 +4,7 @@
  */
 (function () {
   'use strict';
-  var KUNCI = 'pembungkus_alamat', KUNCI_CARA = 'pembungkus_cara', VERSI = 'PEMBUNGKUS UJI 3';
+  var KUNCI = 'pembungkus_alamat', KUNCI_CARA = 'pembungkus_cara', VERSI = 'PEMBUNGKUS UJI 4';
   var ambil = function (id) { return document.getElementById(id); };
   var bingkai = ambil('bingkai'), pasangan = null, antre = null, terakhir = '', catatan = [];
 
@@ -21,7 +21,7 @@
     var siap = Printer.tersambung(), sibuk = Printer.sibuk();
     ambil('titik').className = sibuk ? 'sibuk' : siap ? 'siap' : '';
     ambil('status').textContent = teks || (sibuk ? 'Mencetak...' : siap ? 'Printer siap: ' + Printer.nama() : 'Printer belum tersambung');
-    ambil('sambung').hidden = siap;
+    ambil('sambung').hidden = siap || !!antre; // nota yang menunggu punya tombolnya sendiri
   }
   var dulu = false;
   Printer.saatBerubah(function () {
@@ -44,6 +44,9 @@
       return false;
     } finally { [ambil('sambung'), ambil('lanjut')].forEach(function (t) { t.disabled = false; }); }
   }
+
+  /** Kedua tombol sambung memakai ini, supaya nota yang menunggu selalu diteruskan ke printer. */
+  async function sambungLaluCetak() { if (await sambungkan() && antre) kerjakan(antre); }
 
   function periksa(p) {
     var baik = typeof p.id === 'string' && p.id.length <= 60 && Array.isArray(p.halaman) && p.halaman.length > 0 && p.halaman.length <= 2;
@@ -108,7 +111,7 @@
     localStorage.setItem(KUNCI, a); ambil('alamat').value = ''; ambil('salah').textContent = ''; buka();
   });
   ambil('ganti').addEventListener('click', function () {
-    localStorage.removeItem(KUNCI); pasangan = null; tutupAntre(); bingkai.removeAttribute('src'); ambil('panel').hidden = true; buka();
+    localStorage.removeItem(KUNCI); pasangan = null; tutupAntre(); gambarStatus(); bingkai.removeAttribute('src'); ambil('panel').hidden = true; buka();
   });
   ambil('menu').addEventListener('click', function () {
     var p = ambil('panel'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', String(!p.hidden));
@@ -120,9 +123,9 @@
   });
   ambil('cara').value = localStorage.getItem(KUNCI_CARA) === 'aman' ? 'aman' : 'cepat';
   ambil('cara').addEventListener('change', function () { localStorage.setItem(KUNCI_CARA, this.value); });
-  ambil('sambung').addEventListener('click', sambungkan);
-  ambil('lanjut').addEventListener('click', async function () { var p = antre; if (p && await sambungkan() && antre === p) kerjakan(p); });
-  ambil('batal').addEventListener('click', function () { var p = antre; tutupAntre(); if (p) { catat('cetak dibatalkan'); kirim({ jenis: 'hasil', id: p.id, hasil: 'batal' }); } });
+  ambil('sambung').addEventListener('click', sambungLaluCetak);
+  ambil('lanjut').addEventListener('click', sambungLaluCetak);
+  ambil('batal').addEventListener('click', function () { var p = antre; tutupAntre(); gambarStatus(); if (p) { catat('cetak dibatalkan'); kirim({ jenis: 'hasil', id: p.id, hasil: 'batal' }); } });
   catat(navigator.bluetooth ? 'Bluetooth didukung browser ini' : 'Bluetooth TIDAK didukung browser ini');
   gambarStatus(); buka();
 })();
