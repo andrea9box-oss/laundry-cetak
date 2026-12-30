@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; frame-src https://script.google.com https://*.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#111827">
+<title>Laundry DB (uji)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon.svg">
+<link rel="stylesheet" href="pembungkus.css">
+</head>
+<body>
+<header>
+  <span id="titik"></span><span id="status" role="status">Printer belum tersambung</span>
+  <button id="sambung">Sambungkan</button>
+  <button id="menu" class="kedua" aria-expanded="false">Menu</button>
+</header>
+<section id="tunggu" class="kotak" hidden>
+  <p id="pesan"></p>
+  <button id="lanjut">Sambungkan lalu cetak</button>
+  <button id="batal" class="kedua">Batal</button>
+</section>
+<section id="panel" class="kotak" hidden>
+  <label>Kecepatan kirim
+    <select id="cara"><option value="cepat">Cepat</option><option value="aman">Aman (lebih lambat)</option></select></label>
+  <p>Catatan halaman ini:</p>
+  <textarea id="log" readonly></textarea>
+  <button id="ganti" class="kedua">Ganti alamat aplikasi</button>
+</section>
+<section id="awal" class="kotak" hidden>
+  <h1>Pengaturan HP ini</h1>
+  <p>Tempel alamat aplikasi dari Owner. Cukup sekali di setiap HP. Alamatnya hanya disimpan di HP ini.</p>
+  <input id="alamat" type="url" autocomplete="off" placeholder="https://script.google.com/...">
+  <p id="salah" role="alert"></p>
+  <button id="simpan">Simpan dan buka</button>
+</section>
+<iframe id="bingkai" title="Laundry DB" allow="camera *; clipboard-write *" hidden></iframe>
+<script src="printer.js"></script>
+<script src="pembungkus.js"></script>
+</body>
+</html>

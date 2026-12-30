@@ -1,0 +1,11 @@
+{
+  "name": "Laundry DB (uji)",
+  "short_name": "Laundry DB",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f4f6",
+  "theme_color": "#111827",
+  "icons": [{ "src": "ikon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
